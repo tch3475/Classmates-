@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>勇闖校園</title>
+
+<style>
+body {
+    font-family: Arial;
+    text-align: center;
+    background: #f2f7ff;
+}
+
+h1 {
+    background: #4a90e2;
+    color: white;
+    padding: 15px;
+}
+
+.container {
+    padding: 20px;
+}
+
+img {
+    width: 90%;
+    max-width: 300px;
+    border-radius: 10px;
+}
+
+button {
+    display: block;
+    width: 80%;
+    margin: 10px auto;
+    padding: 15px;
+    font-size: 18px;
+    border-radius: 10px;
+    border: none;
+}
+
+#micBtn {
+    background: #ff7675;
+    color: white;
+}
+
+#nextBtn {
+    background: #4a90e2;
+    color: white;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>勇闖校園</h1>
+
+<div class="container">
+
+<img id="image">
+
+<h2 id="question"></h2>
+
+<div id="options"></div>
+
+<button id="micBtn" onclick="startRecognition()" style="display:none;">🎤 點我說話</button>
+
+<p id="speechResult"></p>
+
+<div id="feedback"></div>
+
+<button id="nextBtn" onclick="nextQuestion()">下一題</button>
+
+</div>
+
+<script>
+
+let score = 0;
+let current = 0;
+
+const questions = [
+
+/* 前5題：選擇題 */
+{
+q:"小明被同學撞到，他可以怎麼說？",
+img:"https://images.unsplash.com/photo-1588072432836-e10032774350",
+options:["罵他","你可以小心一點嗎？","推回去"],
+answer:1,
+good:"很好！用說的表達 👍",
+bad:"可以試著用說的方式"
+},
+
+{
+q:"同學跟你借錢，你不想借？",
+img:"https://images.unsplash.com/photo-1603575449299-6e3b8c46b7d0",
+options:["走掉","我現在不方便借","罵他"],
+answer:1,
+good:"很好！有禮貌 👍",
+bad:"可以用說的方式"
+},
+
+{
+q:"有人碰你，你不舒服？",
+img:"https://images.unsplash.com/photo-1522202176988-66273c2fd55f",
+options:["忍耐","請不要碰我","打他"],
+answer:1,
+good:"很好！表達界線 👍",
+bad:"可以說出來"
+},
+
+{
+q:"同學插隊？",
+img:"https://images.unsplash.com/photo-1577896851231-70ef18881754",
+options:["打他","請排隊","不管"],
+answer:1,
+good:"很好 👍",
+bad:"提醒對方比較好"
+},
+
+{
+q:"朋友難過？",
+img:"https://images.unsplash.com/photo-1524504388940-b1c1722653e1",
+options:["不理","關心他","笑他"],
+answer:1,
+good:"很好 👍",
+bad:"可以關心朋友"
+},
+
+/* 後5題：語音題 */
+{
+q:"同學一直吵你，你可以怎麼說？請說出來",
+img:"https://images.unsplash.com/photo-1509062522246-3755977927d7",
+voice:true,
+keywords:["安靜","不要","請"],
+good:"很好！有表達需求 👍",
+bad:"可以說：我現在需要安靜"
+},
+
+{
+q:"有人開你玩笑，你不舒服，請說說看",
+img:"https://images.unsplash.com/photo-1543269865-cbf427effbad",
+voice:true,
+keywords:["不喜歡","不要","請"],
+good:"很好！表達感受 👍",
+bad:"可以說：我不喜歡這樣"
+},
+
+{
+q:"不熟的人跟你告白，你怎麼回應？",
+img:"https://images.unsplash.com/photo-1529336953121-ad5a0d43d0d2",
+voice:true,
+keywords:["想","考慮","不要"],
+good:"很好！保護自己 👍",
+bad:"可以說：我需要時間想一想"
+},
+
+{
+q:"同學想借你東西，但你在用，請說說看",
+img:"https://images.unsplash.com/photo-1519389950473-47ba0277781c",
+voice:true,
+keywords:["等","用完","之後"],
+good:"很好 👍",
+bad:"可以說：我用完再借你"
+},
+
+{
+q:"有人碰你讓你不舒服，你會怎麼說？",
+img:"https://images.unsplash.com/photo-1522202176988-66273c2fd55f",
+voice:true,
+keywords:["不要","碰","請"],
+good:"很好！表達界線 👍",
+bad:"可以說：請不要碰我"
+}
+
+];
+
+function speak(text){
+let msg=new SpeechSynthesisUtterance(text);
+msg.lang="zh-TW";
+speechSynthesis.speak(msg);
+}
+
+function loadQuestion(){
+let q=questions[current];
+
+document.getElementById("question").innerText=q.q;
+document.getElementById("image").src=q.img;
+
+speak(q.q);
+
+document.getElementById("feedback").innerText="";
+document.getElementById("speechResult").innerText="";
+
+let optionsDiv=document.getElementById("options");
+optionsDiv.innerHTML="";
+
+if(q.voice){
+document.getElementById("micBtn").style.display="block";
+}else{
+document.getElementById("micBtn").style.display="none";
+
+q.options.forEach((opt,i)=>{
+let btn=document.createElement("button");
+btn.innerText=opt;
+btn.onclick=()=>checkAnswer(i);
+optionsDiv.appendChild(btn);
+});
+}
+}
+
+function checkAnswer(i){
+let q=questions[current];
+
+if(i===q.answer){
+document.getElementById("feedback").innerText=q.good;
+score++;
+}else{
+document.getElementById("feedback").innerText=q.bad;
+}
+}
+
+function startRecognition(){
+const recognition=new(window.SpeechRecognition||window.webkitSpeechRecognition)();
+recognition.lang="zh-TW";
+
+recognition.start();
+
+recognition.onresult=function(event){
+let speech=event.results[0][0].transcript;
+
+document.getElementById("speechResult").innerText="你說："+speech;
+
+checkSpeechAnswer(speech);
+};
+}
+
+function checkSpeechAnswer(speech){
+let q=questions[current];
+let good=false;
+
+q.keywords.forEach(word=>{
+if(speech.includes(word)){
+good=true;
+}
+});
+
+if(good){
+document.getElementById("feedback").innerText=q.good;
+score++;
+}else{
+document.getElementById("feedback").innerText=q.bad;
+}
+}
+
+function nextQuestion(){
+current++;
+
+if(current<questions.length){
+loadQuestion();
+}else{
+document.querySelector(".container").innerHTML=
+`<h2>完成了！你的分數：${score}/${questions.length}</h2>
+<button onclick="location.reload()">再玩一次</button>`;
+}
+}
+
+loadQuestion();
+
+</script>
+
+</body>
+</html>
